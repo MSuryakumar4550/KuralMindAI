@@ -3,6 +3,13 @@
 Start with: uvicorn app:app --host 0.0.0.0 --port 8001
 """
 
+import os
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
+
+import torch
+torch.set_num_threads(1)
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from sentence_transformers import SentenceTransformer
@@ -27,7 +34,7 @@ class EmbedResponse(BaseModel):
 def load_model() -> None:
     global model
     # The model was downloaded during generation and is reused from the local cache.
-    model = SentenceTransformer(MODEL_NAME)
+    model = SentenceTransformer(MODEL_NAME, device="cpu")
 
 
 @app.get("/health")
