@@ -1,8 +1,8 @@
 import { Kural } from "./mock-kurals";
 import { authHeaders } from "./auth";
 
-const API_BASE_URL = "http://localhost:8082/api";
-const CHAT_API_URL = "http://localhost:8082/api/chat";
+const API_BASE_URL = import.meta.env.VITE_API_URL || "https://kural-backend-56ij.onrender.com/api";
+const CHAT_API_URL = `${API_BASE_URL}/chat`;
 const inFlightWisdomRequests = new Map<string, Promise<ChatResponse>>();
 const inFlightChatRequests = new Map<string, Promise<string | ChatStructuredResponse>>();
 

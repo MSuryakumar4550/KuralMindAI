@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
 
 export type BackendStatus = "checking" | "online" | "offline";
 
-const HEALTH_URL = "http://localhost:8082/api/health";
+const API_BASE_URL = import.meta.env.VITE_API_URL || "https://kural-backend-56ij.onrender.com/api";
+const HEALTH_URL = `${API_BASE_URL}/health`;
 const POLL_INTERVAL_MS = 15_000; // 15 seconds when online
 const RETRY_INTERVAL_MS = 5_000; // 5 seconds when offline — fast recovery
 const TIMEOUT_MS = 4_000;       // 4 seconds per ping

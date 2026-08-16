@@ -116,13 +116,13 @@ export async function sendEmailJSWelcome(targetEmail: string, name: string) {
 export function sendEmailJSPasswordReset(targetEmail: string) {
   return send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
     app_name: "KuralMind AI",
-    subject: "Password Reset Request — KuralMind AI",
+    subject: "Your Password Has Been Changed — KuralMind AI",
     from_name: "KuralMind AI Security",
     from_email: targetEmail,
     reply_to: targetEmail,
     to_email: targetEmail,
     user_email: targetEmail,
-    message: `A password reset request was initiated for your registered KuralMind AI account (${targetEmail}). If you requested this reset, please check your registered email or sign in with your credentials.`,
+    message: `This is a confirmation that the password for your KuralMind AI account (${targetEmail}) has just been successfully changed. If you did not authorize this change, please contact support immediately.`,
     date: new Date().toLocaleString(),
   });
 }

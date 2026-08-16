@@ -61,7 +61,7 @@ function ContactPage() {
       const errText =
         typeof sendError === "string"
           ? sendError
-          : sendError?.text || sendError?.message || "Failed to send email. Please check your EmailJS Template ID.";
+          : sendError?.text || sendError?.message || "Failed to send email. Please try again later.";
       setError(errText);
     }
   };

@@ -1,11 +1,11 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { Loader2, Mail, Lock, User, Eye, EyeOff, Sparkles, ArrowLeft } from "lucide-react";
+import { Loader2, Mail, Lock, User, Eye, EyeOff, Sparkles, ArrowLeft, AlertCircle } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { BrandLogo } from "@/components/BrandLogo";
 import { triggerFastLoader } from "@/components/PageLoader";
 import { AuthAnimationOverlay } from "@/components/AuthAnimationOverlay";
-import { sendEmailJSOTP, sendEmailJSWelcome, generateOTP } from "@/lib/emailjs";
+import { sendEmailJSOTP, sendEmailJSWelcome, generateOTP, sendEmailJSPasswordReset } from "@/lib/emailjs";
 import tiruvalluvarImg from "@/assets/Tiruvalluvar.jpeg";
 
 type Mode = "signin" | "signup" | "forgot";
@@ -17,14 +17,15 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const [name, setName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState("");
+  const [localError, setLocalError] = useState("");
   const [isAnimating, setIsAnimating] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   // OTP Verification State
   const [otpStep, setOtpStep] = useState(false);
-  const [generatedOtp, setGeneratedOtp] = useState("");
+  const [generatedOtp, setGeneratedOtp] = useState<string | null>(null);
   const [enteredOtp, setEnteredOtp] = useState(["", "", "", "", "", ""]);
-  const [resendTimer, setResendTimer] = useState(60);
+  const [resendTimer, setResendTimer] = useState(0);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isOtpVerified, setIsOtpVerified] = useState(false);
 
@@ -33,7 +34,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
 
-  const { login, register, isLoading: isSubmitting, error } = useAuth();
+  const { login, register, isLoading: isSubmitting, error: authError } = useAuth();
 
   const isForgot = mode === "forgot";
   const isSignup = mode === "signup";
@@ -56,12 +57,42 @@ export function AuthScreen({ mode }: { mode: Mode }) {
 
   const handleSendOtp = async () => {
     if (!email || (isSignup && !name)) {
-      setNotice("Please enter your name and email address to receive an OTP code.");
+      setLocalError("Please enter your name and email address to receive an OTP code.");
       return;
     }
 
-    setNotice("");
     setIsSendingOtp(true);
+    setNotice("");
+    setLocalError("");
+
+    try {
+      const API_BASE_URL = import.meta.env.VITE_API_URL || "https://kural-backend-56ij.onrender.com/api";
+      const checkRes = await fetch(`${API_BASE_URL}/auth/check-email?email=${encodeURIComponent(email)}`);
+      
+      if (!checkRes.ok) {
+        setLocalError("Unable to verify email status at this time.");
+        setIsSendingOtp(false);
+        return;
+      }
+      
+      const checkData = await checkRes.json();
+      const exists = checkData.exists === true;
+
+      if (isSignup && exists) {
+        setLocalError("An account with this email already exists.");
+        setIsSendingOtp(false);
+        return;
+      }
+
+      if (isForgot && !exists) {
+        setLocalError("No account found with this email.");
+        setIsSendingOtp(false);
+        return;
+      }
+    } catch (err) {
+      // If backend is unreachable, we will just proceed to send OTP anyway to not block the user entirely
+      console.warn("Could not verify email existence, proceeding with OTP");
+    }
 
     const newCode = generateOTP();
     setGeneratedOtp(newCode);
@@ -72,9 +103,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
       setIsOtpVerified(false);
       setEnteredOtp(["", "", "", "", "", ""]);
       setResendTimer(60);
-      setNotice(`A 6-digit OTP security code has been sent to ${email} via EmailJS.`);
+      setNotice(`A 6-digit OTP security code has been sent to ${email}.`);
     } catch (err: any) {
-      setNotice(err?.message || "Failed to send OTP email via EmailJS.");
+      setLocalError(err?.message || "Failed to send OTP email. Please try again.");
     } finally {
       setIsSendingOtp(false);
     }
@@ -89,13 +120,10 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         setNotice("OTP Verified Successfully! You can now reset your password.");
       } else {
         setIsOtpVerified(false);
-        setNotice("Invalid 6-digit OTP code.");
+        setLocalError("Invalid 6-digit OTP code.");
       }
     } else {
       setIsOtpVerified(false);
-      if (notice === "OTP Verified Successfully! You can now reset your password.") {
-        setNotice("");
-      }
     }
   };
 
@@ -136,17 +164,17 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setNotice("");
+    setLocalError("");
     triggerFastLoader(800);
-
-    if (!email) {
-      setNotice("Please enter your email address.");
-      return;
-    }
 
     // --- SIGN IN FLOW ---
     if (mode === "signin") {
+      if (!email) {
+        setLocalError("Please enter your email address.");
+        return;
+      }
       if (!password) {
-        setNotice("Please enter your password.");
+        setLocalError("Please enter your password.");
         return;
       }
       setIsAnimating(true);
@@ -160,7 +188,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         }, 1200);
       } catch (err: any) {
         setIsAnimating(false);
-        setNotice(err?.message || "Sign in failed. Please check your credentials.");
+        setLocalError(err?.message || "Sign in failed. Please check your credentials.");
       }
       return;
     }
@@ -173,21 +201,22 @@ export function AuthScreen({ mode }: { mode: Mode }) {
       }
       const userCode = enteredOtp.join("");
       if (userCode.length < 6 || (generatedOtp && userCode !== generatedOtp)) {
-        setNotice("Invalid 6-digit OTP code. Please check your email inbox and try again.");
+        setLocalError("Invalid 6-digit OTP code. Please check your email inbox and try again.");
         return;
       }
       if (!newPassword || newPassword.length < 6) {
-        setNotice("Please enter a new password (at least 6 characters).");
+        setLocalError("Please enter a new password (at least 6 characters).");
         return;
       }
       if (newPassword !== confirmPassword) {
-        setNotice("New password and confirm password do not match.");
+        setLocalError("New password and confirm password do not match.");
         return;
       }
 
       setIsAnimating(true);
       try {
-        const response = await fetch("http://localhost:8082/api/auth/reset-password", {
+        const API_BASE_URL = import.meta.env.VITE_API_URL || "https://kural-backend-56ij.onrender.com/api";
+        const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -200,6 +229,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           throw new Error(data.error || "Failed to reset password");
         }
 
+        // Send a confirmation email to the user that their password was changed
+        sendEmailJSPasswordReset(email).catch(() => {});
+
         setSuccessMsg("Password reset successfully!");
         setTimeout(() => {
           setIsAnimating(false);
@@ -208,7 +240,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         }, 1200);
       } catch (err: any) {
         setIsAnimating(false);
-        setNotice(err?.message || "Failed to update password. Please try again.");
+        setLocalError(err?.message || "Failed to update password. Please try again.");
       }
       return;
     }
@@ -221,7 +253,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
       }
       const userCode = enteredOtp.join("");
       if (userCode.length < 6 || (generatedOtp && userCode !== generatedOtp)) {
-        setNotice("Invalid 6-digit OTP code. Please check your email inbox and try again.");
+        setLocalError("Invalid 6-digit OTP code. Please check your email inbox and try again.");
         return;
       }
       setIsAnimating(true);
@@ -236,7 +268,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         }, 1200);
       } catch (err: any) {
         setIsAnimating(false);
-        setNotice(err?.message || "Account creation failed. Please try again.");
+        setLocalError(err?.message || "Account creation failed. Please try again.");
       }
     }
   };
@@ -268,7 +300,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
             <img
               src={tiruvalluvarImg}
               alt="Thiruvalluvar Ancient Portrait"
-              className="w-full h-auto object-cover max-h-[320px] xl:max-h-[350px] rounded-2xl group-hover:scale-105 transition-transform duration-700"
+              className="w-full h-auto object-cover object-[center_35%] max-h-[320px] xl:max-h-[350px] rounded-2xl group-hover:scale-105 transition-transform duration-700"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
           </div>
@@ -319,7 +351,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
               <img
                 src={tiruvalluvarImg}
                 alt="Thiruvalluvar Ancient Portrait"
-                className="w-full h-full object-cover rounded-2xl"
+                className="w-full h-full object-cover object-[center_35%] rounded-2xl"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
             </div>
@@ -373,16 +405,18 @@ export function AuthScreen({ mode }: { mode: Mode }) {
           )}
 
           {/* Error Alert */}
-          {error && (
-            <div className="mb-4 rounded-xl border border-red-500/40 bg-red-950/40 p-3.5 text-xs text-red-300 animate-fade-in">
-              <span>{error}</span>
+          {(authError || localError) && (
+            <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-500/40 bg-red-950/40 p-3.5 text-xs text-red-200 animate-fade-in shadow-inner">
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-400 mt-0.5" />
+              <span className="leading-relaxed">{authError || localError}</span>
             </div>
           )}
 
           {/* Notice Alert */}
-          {notice && (
-            <div className="mb-4 rounded-xl border border-gold/30 bg-gold/10 p-3.5 text-xs text-amber-200 animate-fade-in">
-              <span>{notice}</span>
+          {(notice && !authError && !localError) && (
+            <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-gold/30 bg-[#1a0f05]/80 p-3.5 text-xs text-amber-200 animate-fade-in shadow-inner">
+              <Sparkles className="h-4 w-4 shrink-0 text-gold/70 mt-0.5" />
+              <span className="leading-relaxed">{notice}</span>
             </div>
           )}
 

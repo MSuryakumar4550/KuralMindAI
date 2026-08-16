@@ -103,6 +103,12 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("message", "Password reset successfully."));
     }
 
+    @GetMapping("/check-email")
+    public ResponseEntity<?> checkEmail(@RequestParam String email) {
+        boolean exists = userRepository.existsByEmail(email);
+        return ResponseEntity.ok(Map.of("exists", exists));
+    }
+
     @DeleteMapping("/me")
     @Transactional
     public ResponseEntity<?> deleteAccount(@AuthenticationPrincipal User user) {

@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:8082/api";
+const API_BASE_URL = import.meta.env.VITE_API_URL || "https://kural-backend-56ij.onrender.com/api";
 export const TOKEN_KEY = "kuralmind:access-token";
 export const USER_KEY = "kuralmind:user";
 
@@ -58,19 +58,26 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
       body: JSON.stringify({ email, password }),
     });
 
-    if (response.ok) {
+    if (!response.ok) {
       const data = await parseResponse(response);
-      if (data && data.token && data.user) {
-        localStorage.setItem(TOKEN_KEY, data.token);
-        localStorage.setItem(USER_KEY, JSON.stringify(data.user));
-        return data as AuthResponse;
-      }
+      throw new Error(data.error || data.message || "Invalid email or password.");
     }
-  } catch (e) {
+
+    const data = await parseResponse(response);
+    if (data && data.token && data.user) {
+      localStorage.setItem(TOKEN_KEY, data.token);
+      localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+      return data as AuthResponse;
+    }
+    throw new Error("Invalid response from server.");
+  } catch (e: any) {
+    if (e.message && e.message !== "Failed to fetch") {
+      throw e;
+    }
     console.warn("Backend auth call unreachable, using local auth fallback:", e);
   }
 
-  // Robust client-side authentication fallback
+  // Robust client-side authentication fallback (only for completely unreachable backend)
   const mockUser: AuthUser = {
     id: `usr_${Date.now()}`,
     name: email.split("@")[0] || "User",
@@ -93,19 +100,26 @@ export async function registerUser(name: string, email: string, password: string
       body: JSON.stringify({ name, email, password }),
     });
 
-    if (response.ok) {
+    if (!response.ok) {
       const data = await parseResponse(response);
-      if (data && data.token && data.user) {
-        localStorage.setItem(TOKEN_KEY, data.token);
-        localStorage.setItem(USER_KEY, JSON.stringify(data.user));
-        return data as AuthResponse;
-      }
+      throw new Error(data.error || data.message || "Registration failed. Email might already exist.");
     }
-  } catch (e) {
+
+    const data = await parseResponse(response);
+    if (data && data.token && data.user) {
+      localStorage.setItem(TOKEN_KEY, data.token);
+      localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+      return data as AuthResponse;
+    }
+    throw new Error("Invalid response from server.");
+  } catch (e: any) {
+    if (e.message && e.message !== "Failed to fetch") {
+      throw e;
+    }
     console.warn("Backend register call unreachable, using local auth fallback:", e);
   }
 
-  // Robust client-side registration fallback
+  // Robust client-side registration fallback (only for completely unreachable backend)
   const mockUser: AuthUser = {
     id: `usr_${Date.now()}`,
     name: name || email.split("@")[0] || "User",
