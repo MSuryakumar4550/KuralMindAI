@@ -16,7 +16,7 @@ COPY pom.xml .
 RUN mvn dependency:go-offline -B
 COPY src ./src
 # Copy the built frontend into the backend's static directory before packaging
-COPY --from=frontend-build /app/dist ./src/main/resources/static
+COPY --from=frontend-build /app/.output/public ./src/main/resources/static
 # Build the backend application
 RUN mvn clean package -DskipTests
 
