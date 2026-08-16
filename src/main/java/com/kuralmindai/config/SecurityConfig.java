@@ -36,6 +36,10 @@ public class SecurityConfig {
                 .requestMatchers("/api/test-embedding").permitAll()
                 .requestMatchers("/api/admin/**").permitAll()
                 .requestMatchers("/h2-console/**").permitAll()
+                
+                // Allow static frontend files (React/Nuxt)
+                .requestMatchers("/", "/index.html", "/favicon.ico", "/*.css", "/*.js", "/_nuxt/**", "/assets/**", "/static/**").permitAll()
+                
                 // Everything else requires a valid JWT
                 .anyRequest().authenticated()
             )
