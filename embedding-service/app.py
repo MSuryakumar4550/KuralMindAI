@@ -23,7 +23,7 @@ class EmbedResponse(BaseModel):
 def load_model() -> None:
     global model
     # FastEmbed uses ONNX runtime, which is highly optimized for memory and CPU
-    model = TextEmbedding(model_name=MODEL_NAME)
+    model = TextEmbedding(model_name=MODEL_NAME, threads=1)
 
 @app.get("/health")
 def health() -> dict[str, str]:
