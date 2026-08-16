@@ -1,0 +1,31 @@
+services:
+  # The Java Backend (which also serves the Frontend)
+  - type: web
+    name: kural-backend
+    env: docker
+    dockerfilePath: ./Dockerfile
+    region: ohio
+    plan: starter
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # Add your database environment variables here
+      - key: SPRING_DATASOURCE_URL
+        value: jdbc:mysql://your-db-host:3306/dbname
+      - key: SPRING_DATASOURCE_USERNAME
+        value: root
+      - key: SPRING_DATASOURCE_PASSWORD
+        value: your-password
+
+  # The Python Embedding Service
+  - type: web
+    name: kural-embedding-service
+    env: docker
+    dockerfilePath: ./embedding-service/Dockerfile
+    # Note: the Docker context for this service needs to be the embedding-service directory
+    dockerContext: ./embedding-service
+    region: ohio
+    plan: starter
+    envVars:
+      - key: PORT
+        value: 5000
