@@ -144,6 +144,7 @@ public class GroqService {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.setBearerAuth(apiKey);
+            headers.set("x-wait-for-model", "true");
 
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("model", model);
@@ -469,6 +470,7 @@ public class GroqService {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.setBearerAuth(apiKey);
+            headers.set("x-wait-for-model", "true");
 
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("model", model);
@@ -532,6 +534,7 @@ public class GroqService {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.setBearerAuth(apiKey);
+            headers.set("x-wait-for-model", "true");
 
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("model", model);
@@ -640,6 +643,7 @@ public class GroqService {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.setBearerAuth(apiKey);
+            headers.set("x-wait-for-model", "true");
 
             String scriptHint = switch (normLang.toLowerCase()) {
                 case "tamil"            -> " Use native Tamil script (தமிழ்).";
