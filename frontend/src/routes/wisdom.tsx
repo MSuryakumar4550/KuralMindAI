@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { z } from "zod";
 import { ArrowLeft, Check, ChevronDown, Copy, Download, ExternalLink, Flame, Globe, Send, Share2, Sparkles, Volume2, VolumeX, X, Mic, AudioLines, BookOpen } from "lucide-react";
 import { OilLamp } from "@/components/OilLamp";
+import { WisdomJourneyStepper } from "@/components/WisdomJourneyStepper";
 import { DustParticles } from "@/components/DustParticles";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -62,13 +63,7 @@ type StoredConversation = {
 
 const CONVERSATION_STORAGE_KEY = "kuralmind:wisdom-conversation";
 
-const LOADING_SENTENCES = [
-  "Searching the ancient scrolls…",
-  "Listening for the right verse…",
-  "Tracing the palm-leaf lines…",
-  "Holding your question to the lamp…",
-  "Finding a Kural for this moment…",
-];
+
 
 const CHAT_LANGUAGES = [
   "English", "Tamil", "Hindi", "Tanglish", "Hinglish", 
@@ -272,7 +267,6 @@ function WisdomPage() {
 
 
   const [isChatLoading, setIsChatLoading] = useState(false);
-  const [loadingLineIndex, setLoadingLineIndex] = useState(0);
 
   // UX guidance: detect scroll to hide bottom floating scroll prompt
   const [showScrollCue, setShowScrollCue] = useState(true);
@@ -304,16 +298,6 @@ function WisdomPage() {
     }
   };
 
-  useEffect(() => {
-    if (!isLoading) {
-      setLoadingLineIndex(0);
-      return;
-    }
-    const id = window.setInterval(() => {
-      setLoadingLineIndex((i) => (i + 1) % LOADING_SENTENCES.length);
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [isLoading]);
 
   // When the query changes (new question), reset the pinned kural so the
   // backend can select a fresh verse for the new query.
@@ -848,19 +832,7 @@ function WisdomPage() {
       </section>
 
       {isLoading && (
-        <section className="relative z-10 mx-auto mt-10 flex max-w-3xl flex-col items-center justify-center px-6 text-center">
-          <div className="relative">
-            <div className="pointer-events-none absolute inset-0 scale-150 rounded-full bg-flame/15 blur-2xl" />
-            <OilLamp size={88} />
-          </div>
-          <p
-            key={loadingLineIndex}
-            className="loading-line mt-6 min-h-[1.75rem] font-serif-alt text-lg italic text-muted-foreground"
-            aria-live="polite"
-          >
-            {LOADING_SENTENCES[loadingLineIndex]}
-          </p>
-        </section>
+        <WisdomJourneyStepper query={q || ""} isLoading={isLoading} />
       )}
 
       {error && !isLoading && (
