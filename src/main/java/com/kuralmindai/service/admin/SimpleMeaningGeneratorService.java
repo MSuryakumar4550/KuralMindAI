@@ -36,7 +36,7 @@ public class SimpleMeaningGeneratorService {
     @Value("${app.groq.api-key}")
     private String apiKey;
 
-    @Value("${app.groq.model:llama-3.1-8b-instant}")
+    @Value("${app.groq.model:openai/gpt-oss-20b}")
     private String model;
 
     @Value("${app.groq.base-url:https://api.groq.com/openai/v1}")
